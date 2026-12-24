@@ -1,118 +1,97 @@
 # Switch 2 Wake
 
-Wake a docked Nintendo Switch 2 from an iPhone Shortcut. A Raspberry Pi
-records the wake signal from a paired Joy-Con 2 once, then broadcasts it
-over Bluetooth whenever the Shortcut sends an authenticated request.
+Wake a docked Nintendo Switch 2 from your iPhone or with Siri. A Raspberry Pi records the wake signal from a paired Joy-Con 2 once, then broadcasts it over Bluetooth when you run the shortcut.
 
-The same Go binary handles capture, wake and HTTP requests.
+[![Install Wake Switch 2 from iCloud](https://img.shields.io/badge/Apple_Shortcuts-Install_Wake_Switch_2-1463DC?style=for-the-badge&logo=apple&logoColor=white)](https://www.icloud.com/shortcuts/ce6df6f61eb145b4b3c1fbbbe83165a2)
 
-## Install on the Pi
+[Set up the Pi](#1-install-and-record-the-wake-signal) · [Download the signed shortcut](https://github.com/Jasstkn/switch2-wake/releases/latest/download/Wake-Switch-2.shortcut)
 
-Use a dedicated Bluetooth adapter within range of the dock. The app changes
-the adapter’s scanning and advertising settings. Avoid an adapter shared
-with headphones, keyboards or other Bluetooth services.
+Keep the Pi within Bluetooth range of the dock. Use a dedicated Bluetooth adapter because the app changes its scanning and advertising settings. Avoid sharing it with headphones, keyboards or other Bluetooth services.
 
-The installer needs Raspberry Pi OS with systemd, Go 1.22+, sudo and OpenSSL.
-Run it from the project directory as a regular user.
+## 1. Install and record the wake signal
+
+Use a regular account on Raspberry Pi OS with systemd, sudo, OpenSSL and Go 1.22 or newer. From the repository directory, run the installer.
 
 ```sh
 ./install.sh
 ```
 
-The HTTP service runs as the switch2-wake user on 127.0.0.1:8080. The installer
-grants that user permission to run only the fixed wake command through sudo.
-The server starts at boot.
+The installer generates a private token and starts a systemd service on `127.0.0.1:8080`. The service runs as `switch2-wake` and uses sudo only for the fixed wake command.
 
-## Record the Joy-Con signal
-
-Skip this step if /etc/switch2-wake/controller.json already exists.
+If `/etc/switch2-wake/controller.json` already exists, skip capture and test the wake command below. Otherwise, start capture on the Pi.
 
 ```sh
 sudo /usr/local/bin/switch2-wake capture
 ```
 
-Put the console to sleep. Hold the paired right Joy-Con 2 near the Pi and
-press HOME within 90 seconds. Wait for the confirmation message.
+Put the console to sleep. Hold the paired right Joy-Con 2 near the Pi and press **HOME** within 90 seconds. Wait for the Pi to confirm it saved the controller data.
 
-Capture defaults to hci0. Use `-adapter hci1` for another adapter.
-The controller file is private and capture refuses to overwrite it.
-To try another capture, choose a new path with `-config`.
-
-To test, put the console back to sleep and run the following command.
-This can turn on a connected TV.
+Put the console back to sleep and test the wake signal from the Pi.
 
 ```sh
 sudo /usr/local/bin/switch2-wake wake
 ```
 
-Check the console itself. The Pi can confirm it sent the signal, but it
-cannot tell whether the console woke up.
+Check that the console wakes up. This may also turn on a connected TV.
 
-## Connect the iPhone
+## 2. Connect the iPhone
 
-Connect the Pi and iPhone to the same tailnet. If Tailscale Serve already
-forwards HTTPS to 127.0.0.1:8080, keep the existing URL. For a fresh setup
-with no other service on the default HTTPS route, run:
+This example uses Tailscale on the Pi and iPhone. Connect both to the same tailnet and check the existing HTTPS routes.
+
+```sh
+sudo tailscale serve status
+```
+
+If a route already forwards to `127.0.0.1:8080`, keep its URL. If the default HTTPS route is free, run the following command.
 
 ```sh
 sudo tailscale serve --bg http://127.0.0.1:8080
 ```
 
-Append `/wake` to the HTTPS address. To get the token, run
-`sudo cat /etc/switch2-wake/server.env` privately and copy the value after
-`SWITCH_WAKE_TOKEN=`.
+Append `/wake` to the HTTPS address printed by Serve, for example `https://my-pi.example.ts.net/wake`. Run this command in a private terminal on the Pi to display the token.
 
-On your iPhone, [add Wake-Switch-2 tpl from iCloud](https://www.icloud.com/shortcuts/ce6df6f61eb145b4b3c1fbbbe83165a2).
+```sh
+sudo sed -n 's/^SWITCH_WAKE_TOKEN=//p' /etc/switch2-wake/server.env
+```
 
-You can also [download the signed Shortcut from GitHub Releases](https://github.com/Jasstkn/switch2-wake/releases/latest/download/Wake-Switch-2.shortcut)
-and open it from Files → Downloads.
+**Keep the endpoint private.** Anyone who can reach it and has the token can wake the console.
 
-1. Enter the full wake URL, including `/wake`.
-2. Paste the token alone. The Shortcut adds `Bearer` for you.
-3. Run the Shortcut and allow access to the Pi when prompted.
+## 3. Install the iPhone shortcut
 
-The iCloud copy is named **Wake-Switch-2 tpl**. You can rename it to
-**Wake Switch 2** in Shortcuts after import.
+1. On your iPhone, open [Wake-Switch-2 tpl on iCloud](https://www.icloud.com/shortcuts/ce6df6f61eb145b4b3c1fbbbe83165a2) and tap **Get Shortcut**.
+2. Enter the complete HTTPS URL ending in `/wake`, then paste the token alone without `Bearer`.
+3. Add the shortcut, run it once and allow the connection to the Pi. Rename it to **Wake Switch 2** to use “Hey Siri, Wake Switch 2.”
 
-Both versions contain placeholders. Your configured copy stores the token
-as text. Share the original download, and keep your configured copy private.
+If iCloud is unavailable, [download the signed shortcut](https://github.com/Jasstkn/switch2-wake/releases/latest/download/Wake-Switch-2.shortcut) in Safari and open it in Files. Keep your configured shortcut private. It contains your access token.
 
-## Troubleshooting
+## HTTP and CLI reference
 
-| HTTP status | Meaning |
+Send an empty `POST /wake` with the header `Authorization: Bearer YOUR_TOKEN`. A 204 response means the Bluetooth broadcast completed. The Pi cannot confirm whether the console woke up.
+
+| Status | What to check |
 | --- | --- |
-| 204 | The broadcast completed. An empty response is expected. |
-| 401 | Check the Authorization header and token. |
-| 409 | Another wake request is running. |
-| 502 | Check the controller file, adapter and service logs. |
+| 401 | Verify the token and Authorization header. |
+| 409 | Wait for the previous wake request to finish. |
+| 502 | Check the controller file, Bluetooth adapter and service logs. |
 
 ```sh
 systemctl status switch2-wake
 journalctl -u switch2-wake -n 50
-tailscale serve status
 ```
 
-## Update
+## Maintenance
 
-Run `./install.sh` from the updated source directory. It preserves the
-controller file and token, replaces the systemd unit and sudoers rule,
-and restarts the server. Keep local systemd changes in a drop-in.
+- Run `./install.sh` again from the updated source directory. It preserves the controller file and token, replaces the systemd unit and sudoers rule, and restarts the server. Keep local systemd changes in a drop-in.
+- Capture defaults to `hci0`. Use `capture -adapter hci1` for another adapter. Capture never overwrites an existing file. Use `-config` with both `capture` and `wake` to test an alternative file.
+- The installer migrates the old `/etc/switch-wake` directory to `/etc/switch2-wake`. If both exist, review their contents before retrying. The installer will not merge them.
 
-When upgrading from the old `switch-wake` layout, the installer migrates
-the configuration to `/etc/switch2-wake` and keeps the existing token and
-controller data. If both directories exist, check their contents before
-retrying. The installer will not merge them.
+## Development
 
-## Tests
+Tests use simulated Bluetooth events and run on macOS and Linux. Live Bluetooth requires Linux.
 
-`go test ./...` uses simulated Bluetooth events and never sends a wake
-signal. Run the tests on macOS or Linux. Only Linux supports live Bluetooth.
-The command fixtures in testdata were recorded from the earlier
-helper with a simulated adapter and sample controller data.
+```sh
+go test ./...
+go vet ./...
+```
 
-## Release the Shortcut
-
-On macOS, edit `shortcuts/Wake-Switch-2.plist` and keep both setup values
-as placeholders. Run `./shortcuts/sign.sh` and attach
-`build/Wake-Switch-2.shortcut` to each GitHub release. Keep the filename
-unchanged so the download link continues to work.
+To release the shortcut, edit `shortcuts/Wake-Switch-2.plist` on macOS and keep both setup values as placeholders. Run `./shortcuts/sign.sh` and attach `build/Wake-Switch-2.shortcut` to each GitHub release. Keep the filename unchanged so the download link continues to work.
