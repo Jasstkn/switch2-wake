@@ -62,14 +62,17 @@ Append `/wake` to the HTTPS address. To get the token, run
 `sudo cat /etc/switch2-wake/server.env` privately and copy the value after
 `SWITCH_WAKE_TOKEN=`.
 
-On your iPhone, [add Wake Switch 2 from iCloud](https://www.icloud.com/shortcuts/ce6df6f61eb145b4b3c1fbbbe83165a2).
+On your iPhone, [add Wake-Switch-2 tpl from iCloud](https://www.icloud.com/shortcuts/ce6df6f61eb145b4b3c1fbbbe83165a2).
 
 You can also [download the signed Shortcut from GitHub Releases](https://github.com/Jasstkn/switch2-wake/releases/latest/download/Wake-Switch-2.shortcut)
 and open it from Files → Downloads. This option requires repository access.
 
 1. Enter the full wake URL, including `/wake`.
 2. Paste the token alone. The Shortcut adds `Bearer` for you.
-3. Run **Wake Switch 2** and allow access to the Pi when prompted.
+3. Run the Shortcut and allow access to the Pi when prompted.
+
+The iCloud copy is named **Wake-Switch-2 tpl**. You can rename it to
+**Wake Switch 2** in Shortcuts after import.
 
 Both versions contain placeholders. Your configured copy stores the token
 as text. Share the original download, and keep your configured copy private.
