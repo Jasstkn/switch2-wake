@@ -1,0 +1,10 @@
+/switch2-wake
+
+.DS_Store
+*.test
+/coverage.out
+/build/
+*.shortcut
+.env
+server.env
+controller.json

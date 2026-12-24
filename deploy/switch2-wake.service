@@ -1,0 +1,14 @@
+[Unit]
+Description=Switch 2 wake service
+After=bluetooth.service tailscaled.service
+Wants=bluetooth.service tailscaled.service
+
+[Service]
+User=switch2-wake
+EnvironmentFile=/etc/switch2-wake/server.env
+ExecStart=/usr/local/bin/switch2-wake serve -listen 127.0.0.1:8080
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

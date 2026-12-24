@@ -1,0 +1,1 @@
+switch2-wake ALL=(root) NOPASSWD: /usr/local/bin/switch2-wake wake -watch-stdin
