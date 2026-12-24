@@ -65,7 +65,7 @@ Append `/wake` to the HTTPS address. To get the token, run
 On your iPhone, [add Wake-Switch-2 tpl from iCloud](https://www.icloud.com/shortcuts/ce6df6f61eb145b4b3c1fbbbe83165a2).
 
 You can also [download the signed Shortcut from GitHub Releases](https://github.com/Jasstkn/switch2-wake/releases/latest/download/Wake-Switch-2.shortcut)
-and open it from Files → Downloads. This option requires repository access.
+and open it from Files → Downloads.
 
 1. Enter the full wake URL, including `/wake`.
 2. Paste the token alone. The Shortcut adds `Bearer` for you.
