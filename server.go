@@ -14,7 +14,9 @@ const serverPath = "/usr/local/bin/switch2-wake"
 func serve(args []string) {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	listen := fs.String("listen", "127.0.0.1:8080", "HTTP listen address")
-	fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		log.Fatal(err)
+	}
 	token := os.Getenv("SWITCH_WAKE_TOKEN")
 	if token == "" || fs.NArg() != 0 {
 		log.Fatal("set SWITCH_WAKE_TOKEN and use serve [-listen address]")
