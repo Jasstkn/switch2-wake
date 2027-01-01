@@ -4,4 +4,4 @@ package main
 
 import "errors"
 
-func withRadio(string, func(radio) error) error { return errors.New("Bluetooth requires Linux") }
+func withRadio(string, func(radio) error) error { return errors.New("live Bluetooth requires Linux") }
