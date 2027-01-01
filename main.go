@@ -39,7 +39,9 @@ func wake(args []string) error {
 	fs := flag.NewFlagSet("wake", flag.ExitOnError)
 	path := fs.String("config", configPath, "controller file")
 	watch := fs.Bool("watch-stdin", false, "stop when stdin closes")
-	fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 	if fs.NArg() != 0 {
 		return errors.New("unexpected arguments")
 	}
@@ -60,7 +62,9 @@ func capture(args []string) error {
 	path := fs.String("config", configPath, "controller file")
 	adapter := fs.String("adapter", "hci0", "dedicated Bluetooth adapter")
 	timeout := fs.Duration("timeout", 90*time.Second, "capture window")
-	fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 	if fs.NArg() != 0 {
 		return errors.New("unexpected arguments")
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"time"
 
@@ -29,10 +30,16 @@ func openRadio(index uint16) (socket, error) {
 		err = unix.Bind(fd, &unix.SockaddrHCI{Dev: index})
 	}
 	if err != nil {
-		unix.Close(fd)
+		closeRadio(fd)
 		return -1, err
 	}
 	return socket(fd), nil
+}
+
+func closeRadio(fd int) {
+	if err := unix.Close(fd); err != nil {
+		log.Printf("close Bluetooth socket: %v", err)
+	}
 }
 
 func (s socket) event(ctx context.Context) ([]byte, error) {
@@ -98,10 +105,14 @@ func withRadio(name string, run func(radio) error) error {
 	if err != nil {
 		return err
 	}
-	defer lock.Close()
+	defer func() {
+		if err := lock.Close(); err != nil {
+			log.Printf("close adapter lock: %v", err)
+		}
+	}()
 	if err = unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		if err == unix.EWOULDBLOCK {
-			return errors.New("Bluetooth adapter busy")
+			return errors.New("adapter already in use")
 		}
 		return fmt.Errorf("lock adapter: %w", err)
 	}
@@ -109,7 +120,7 @@ func withRadio(name string, run func(radio) error) error {
 	if err != nil {
 		return err
 	}
-	defer unix.Close(int(r))
+	defer closeRadio(int(r))
 	// HCIDEVUP is _IOW('H', 201, int) on Raspberry Pi Linux.
 	const deviceUp = 0x400448c9
 	if err := unix.IoctlSetInt(int(r), deviceUp, int(index)); err != nil && err != unix.EALREADY {

@@ -69,7 +69,11 @@ func TestGracefulTimeout(t *testing.T) {
 
 func TestCancelOnEOF(t *testing.T) {
 	reader, writer := io.Pipe()
-	defer reader.Close()
+	t.Cleanup(func() {
+		if err := reader.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go cancelOnEOF(reader, cancel)
@@ -79,7 +83,9 @@ func TestCancelOnEOF(t *testing.T) {
 	if ctx.Err() != nil {
 		t.Fatal("cancelled on input")
 	}
-	writer.Close()
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
 	select {
 	case <-ctx.Done():
 	case <-time.After(time.Second):

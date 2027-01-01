@@ -24,7 +24,11 @@ func TestReadOnlyAdapter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer unix.Close(int(s))
+	t.Cleanup(func() {
+		if err := unix.Close(int(s)); err != nil {
+			t.Error(err)
+		}
+	})
 	// Read Local Version Information.
 	if err = s.send(context.Background(), 0x1001, nil); err != nil {
 		t.Fatal(err)

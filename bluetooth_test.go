@@ -29,7 +29,9 @@ func (f *fake) command(ctx context.Context, op byte, args ...byte) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	fmt.Fprintf(f, "/usr/bin/hcitool -i hci0 cmd 0x08 0x%04x % x\n", op, args)
+	if _, err := fmt.Fprintf(f, "/usr/bin/hcitool -i hci0 cmd 0x08 0x%04x % x\n", op, args); err != nil {
+		return err
+	}
 	f.calls++
 	if f.calls == f.failAt {
 		return errors.New("command failed")

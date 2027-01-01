@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -80,7 +81,11 @@ func save(path string, c controller) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
+	defer func() {
+		if err := os.Remove(f.Name()); err != nil {
+			log.Printf("remove temporary controller capture: %v", err)
+		}
+	}()
 	slices.Reverse(c.address[:])
 	err = json.NewEncoder(f).Encode(controllerFile{c.Adapter, net.HardwareAddr(c.address[:]).String(), hex.EncodeToString(c.data[:])})
 	closeErr := f.Close()
