@@ -10,7 +10,7 @@ Keep the Pi within Bluetooth range of the dock. Use a dedicated Bluetooth adapte
 
 ## 1. Install and record the wake signal
 
-Use a regular account on Raspberry Pi OS with systemd, sudo, OpenSSL and Go 1.22 or newer. From the repository directory, run the installer.
+Use a regular account on Raspberry Pi OS with systemd, sudo, OpenSSL and Go 1.27.5 or newer. From the repository directory, run the installer.
 
 ```sh
 ./install.sh
@@ -90,8 +90,43 @@ journalctl -u switch2-wake -n 50
 Tests use simulated Bluetooth events and run on macOS and Linux. Live Bluetooth requires Linux.
 
 ```sh
-go test ./...
-go vet ./...
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+go install github.com/umputun/spot/cmd/spot@v1.22.0
 ```
+
+Put the Go binary directory on your PATH. Copy `.env.example` to `.env`
+if you do not already have one. The example targets Linux ARM64. Omit
+both target settings for native builds.
+
+```sh
+make check  # Check formatting, lint, run race tests and scan for vulnerabilities
+make build  # Write build/<os>-<arch>/switch2-wake
+```
+
+`make lint` checks both host and target code so a Mac can lint the Linux
+Bluetooth implementation. Use `make fmt` to apply formatting. For local
+HTTP development, set `SWITCH_WAKE_TOKEN` and use `make run`. The wake
+endpoint still needs the installed Linux helper and its sudoers rule.
+
+### Update an installed binary
+
+Use the installer above for initial setup. For binary updates, set `PI_HOST`
+and `PI_USER` in `.env`. Select the same target for build and deploy.
+Spot uses the SSH agent and checks the host key against `~/.ssh/known_hosts`.
+The SSH user needs a home under `/home` and non-interactive sudo to
+replace the executable in `/usr/local/bin`.
+
+```sh
+make plan    # Preview the copy locally
+make deploy  # Copy the existing Linux ARM64 or AMD64 build
+```
+
+Spot checks the CPU, skips identical files and replaces the executable
+atomically. The token, controller capture, sudoers rule and systemd unit
+stay in place. The next wake request uses the new helper immediately.
+Run `sudo systemctl restart switch2-wake` to update the HTTP server.
+
+### Release the shortcut
 
 To release the shortcut, edit `shortcuts/Wake-Switch-2.plist` on macOS and keep both setup values as placeholders. Run `./shortcuts/sign.sh` and attach `build/Wake-Switch-2.shortcut` to each GitHub release. Keep the filename unchanged so the download link continues to work.
